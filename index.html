@@ -1,0 +1,1973 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>My English Deck - カスタマイズできる英語学習アプリ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    textarea, input[type="text"], select {
+      user-select: text;
+    }
+    .fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 22px;
+      width: 22px;
+      border-radius: 50%;
+      background: #2563eb;
+      margin-top: -7px;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+      border: 2px solid #ffffff;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .playing-card {
+      border-color: #2563eb !important;
+      background-color: #eff6ff !important;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
+    }
+    .pause-card {
+      border-color: #f59e0b !important;
+      background-color: #fffbeb !important;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.12);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- アプリ全体のメインコンテナ -->
+  <div id="portal-app" class="w-full max-w-lg mx-auto min-h-screen bg-white shadow-sm flex flex-col relative overflow-x-hidden">
+
+    <!-- ==================== 統合ナビゲーションバー（最上部固定・4タブ） ==================== -->
+    <nav class="sticky top-0 z-40 bg-slate-900 text-white px-2 py-2 shadow-md">
+      <div class="grid grid-cols-4 gap-1 bg-slate-800 p-1 rounded-xl">
+        <button id="nav-app-quiz" type="button" class="flex items-center justify-center gap-1 py-2 px-1 rounded-lg text-[11px] sm:text-xs font-bold bg-blue-600 text-white shadow-sm transition-all">
+          <span class="truncate">単語・句</span>
+        </button>
+        <button id="nav-app-trainer" type="button" class="flex items-center justify-center gap-1 py-2 px-1 rounded-lg text-[11px] sm:text-xs font-bold text-slate-300 hover:text-white transition-all">
+          <span class="truncate">瞬間英作文</span>
+        </button>
+        <button id="nav-app-listening" type="button" class="flex items-center justify-center gap-1 py-2 px-1 rounded-lg text-[11px] sm:text-xs font-bold text-slate-300 hover:text-white transition-all">
+          <span class="truncate">リスニング</span>
+        </button>
+        <button id="nav-app-custom" type="button" class="flex items-center justify-center gap-1 py-2 px-1 rounded-lg text-[11px] sm:text-xs font-bold text-emerald-300 hover:text-white transition-all">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+          <span class="truncate">マイ教材</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- =========================================================================
+         APP 1: 英単語＆チャンククイズ
+         ========================================================================= -->
+    <div id="view-app-quiz" class="flex-1 flex flex-col">
+
+      <!-- 1-1. ホーム画面 -->
+      <div id="quiz-screen-home" class="flex-1 flex flex-col p-5 fade-in">
+        <header class="pt-1 pb-4 border-b border-slate-100">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold tracking-wider uppercase text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">Custom Vocab Deck</span>
+            <span id="total-progress-badge" class="text-xs font-semibold text-slate-500">習得状況: 0 / 0選</span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight mt-2">マイ英単語＆チャンク クイズ</h1>
+          <p class="text-xs text-slate-500 mt-1">右上の「マイ教材」から自分の単語やチャンクを追加・入れ替えできます</p>
+        </header>
+
+        <main id="section-list" class="flex-1 py-4 space-y-3.5 overflow-y-auto">
+          <!-- JSで動的に生成 -->
+        </main>
+
+        <footer class="pt-3 pb-2 border-t border-slate-100 flex flex-col gap-2">
+          <button id="btn-copy-all-master" type="button" class="w-full py-3 px-4 bg-emerald-50 hover:bg-emerald-100 active:scale-[0.98] text-emerald-700 border border-emerald-200 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+            <span>現在のマイ教材データを一括コピー（TSV形式）</span>
+          </button>
+          <button id="btn-reset-all" type="button" class="text-xs text-slate-400 hover:text-rose-500 transition-colors py-2 px-4 rounded-lg">
+            学習履歴（苦手・完了チェック）のみリセット
+          </button>
+        </footer>
+      </div>
+
+      <!-- 1-2. クイズ画面 -->
+      <div id="quiz-screen-play" class="hidden flex-1 flex flex-col p-5 fade-in">
+        <header class="flex items-center justify-between pb-3">
+          <button id="btn-abort" type="button" class="flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-xl transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+            中断して戻る
+          </button>
+          <div class="text-right">
+            <span id="quiz-section-label" class="text-xs font-bold text-blue-600 block">Section 1</span>
+            <span id="quiz-counter" class="text-sm font-extrabold text-slate-700">1 / 10</span>
+          </div>
+        </header>
+
+        <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden mb-5">
+          <div id="quiz-progress-bar" class="bg-blue-600 h-full transition-all duration-300" style="width: 10%"></div>
+        </div>
+
+        <main class="flex-1 flex flex-col justify-between">
+          <div class="space-y-4">
+            <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-4">
+              <div class="flex items-center gap-1.5 mb-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600 bg-white px-2 py-0.5 rounded-md shadow-xs">意味 / Hint</span>
+              </div>
+              <p id="hint-word-ja" class="text-lg font-bold text-slate-900 mb-1"></p>
+              <p id="hint-phrase-ja" class="text-sm text-slate-600"></p>
+            </div>
+
+            <div class="bg-white border-2 border-slate-200 rounded-2xl p-5 shadow-xs min-h-[130px] flex flex-col justify-center">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2 block">フレーズ</span>
+              <p id="quiz-phrase-display" class="text-xl sm:text-2xl font-bold text-slate-800 leading-relaxed tracking-tight break-words"></p>
+            </div>
+
+            <div id="answer-reveal-area" class="hidden space-y-4 fade-in">
+              <div class="bg-slate-900 text-white rounded-2xl p-4 flex items-center justify-between shadow-md">
+                <div>
+                  <span class="text-[11px] text-blue-300 font-semibold block">正解の表現</span>
+                  <p id="answer-word-text" class="text-xl sm:text-2xl font-extrabold tracking-wide mt-0.5"></p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button id="btn-speak-word" type="button" class="flex flex-col items-center justify-center bg-slate-800 hover:bg-slate-700 active:scale-95 text-blue-300 px-3 py-2 rounded-xl border border-slate-700 transition-all">
+                    <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+                    <span class="text-[10px] font-bold">単語のみ</span>
+                  </button>
+                  <button id="btn-speak-phrase" type="button" class="flex flex-col items-center justify-center bg-blue-600 hover:bg-blue-500 active:scale-95 text-white px-3 py-2 rounded-xl shadow-sm transition-all">
+                    <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path></svg>
+                    <span class="text-[10px] font-bold">フレーズ全体</span>
+                  </button>
+                </div>
+              </div>
+
+              <div id="example-box-container" class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 text-xs text-slate-600">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="font-bold text-slate-400">別の文脈での例文</span>
+                  <button id="btn-speak-example" type="button" class="flex items-center gap-1 bg-blue-100 hover:bg-blue-200 active:scale-95 text-blue-700 text-[11px] font-bold px-2.5 py-1 rounded-lg transition-all">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+                    <span>例文を聴く</span>
+                  </button>
+                </div>
+                <p id="answer-example-en" class="font-semibold text-slate-800 mb-0.5 leading-relaxed"></p>
+                <p id="answer-example-ja" class="text-slate-500 leading-relaxed"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-5 pb-2">
+            <button id="btn-show-answer" type="button" class="w-full py-4 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-base rounded-2xl shadow-md shadow-blue-600/20 transition-all">
+              答えを見る
+            </button>
+
+            <div id="judge-buttons-area" class="hidden grid grid-cols-2 gap-3">
+              <button id="btn-judge-wrong" type="button" class="py-4 bg-rose-50 hover:bg-rose-100 active:scale-[0.98] text-rose-600 border-2 border-rose-200 font-extrabold text-base rounded-2xl transition-all flex items-center justify-center gap-1.5">
+                <span>✕</span> 違った
+              </button>
+              <button id="btn-judge-correct" type="button" class="py-4 bg-emerald-500 hover:bg-emerald-600 active:scale-[0.98] text-white font-extrabold text-base rounded-2xl shadow-md shadow-emerald-500/20 transition-all flex items-center justify-center gap-1.5">
+                <span>◯</span> 合ってた
+              </button>
+            </div>
+          </div>
+        </main>
+      </div>
+
+      <!-- 1-3. 結果画面 -->
+      <div id="quiz-screen-result" class="hidden flex-1 flex flex-col justify-between p-6 fade-in">
+        <div class="pt-6 text-center">
+          <div class="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+          </div>
+          <span id="result-section-title" class="text-xs font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-3 py-1 rounded-full">Section 1 完了</span>
+          <h2 class="text-2xl font-extrabold text-slate-900 mt-3">お疲れさまでした！</h2>
+          
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 mt-6">
+            <p class="text-xs font-bold text-slate-400 uppercase mb-1">今回の正解数</p>
+            <div class="flex items-baseline justify-center gap-1">
+              <span id="result-correct-count" class="text-4xl font-extrabold text-blue-600">8</span>
+              <span class="text-lg font-bold text-slate-400">/</span>
+              <span id="result-total-count" class="text-xl font-bold text-slate-600">10</span>
+            </div>
+            <p id="result-message" class="text-sm font-medium text-slate-600 mt-3">間違えた単語は「苦手」に登録されました。</p>
+          </div>
+        </div>
+
+        <div class="space-y-3 pb-4">
+          <button id="btn-retry-weak" type="button" class="hidden w-full py-3.5 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-2xl shadow-sm transition-all">
+            今回の苦手単語だけ復習する
+          </button>
+          <button id="btn-back-home" type="button" class="w-full py-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl shadow-md shadow-blue-600/20 transition-all">
+            ホーム画面に戻る
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- =========================================================================
+         APP 2: 日本語→空白→英語 トレーナー（速度調整＆瞬間英作文）
+         ========================================================================= -->
+    <div id="view-app-trainer" class="hidden flex-1 flex flex-col fade-in">
+      <header class="sticky top-[50px] z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 pt-3 pb-2.5 shadow-sm">
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <div class="min-w-0">
+            <span class="text-[10px] font-bold tracking-wider uppercase text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">Instant Composition</span>
+            <h1 class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5 truncate">日本語→空白→英語 トレーナー</h1>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-export-tsv" type="button" class="flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-700 border border-emerald-200 text-[11px] font-bold px-2.5 py-2 rounded-xl transition-all" title="TSVコピー">
+              <span>TSV</span>
+            </button>
+            <button id="btn-play-all" type="button" class="flex items-center gap-1 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-[11px] font-bold px-2.5 py-2 rounded-xl shadow-sm transition-all">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg>
+              <span>連続再生</span>
+            </button>
+            <button id="btn-stop-all" type="button" class="flex items-center justify-center bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-600 active:scale-95 p-2 rounded-xl transition-all" title="停止">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8 7a1 1 0 00-1 1v4a1 1 0 001 1h4a1 1 0 001-1V8a1 1 0 00-1-1H8z" clip-rule="evenodd"></path></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold text-slate-600">英語の再生速度（空白も連動）</span>
+            <span id="speed-display" class="text-xs sm:text-sm font-extrabold text-blue-600 bg-blue-100/70 px-2 py-0.5 rounded-lg font-mono">1.00x</span>
+          </div>
+          <input id="speed-slider" type="range" min="0.5" max="2.0" step="0.05" value="1.0" class="w-full my-1">
+          <div class="grid grid-cols-5 gap-1.5 mt-1">
+            <button type="button" data-rate="0.5" class="preset-btn py-1 text-xs font-bold rounded-lg bg-white border border-slate-200 text-slate-600 hover:border-blue-400 transition-colors">0.5x</button>
+            <button type="button" data-rate="0.75" class="preset-btn py-1 text-xs font-bold rounded-lg bg-white border border-slate-200 text-slate-600 hover:border-blue-400 transition-colors">0.75x</button>
+            <button type="button" data-rate="1.0" class="preset-btn py-1 text-xs font-bold rounded-lg bg-blue-600 border border-blue-600 text-white transition-colors">1.0x</button>
+            <button type="button" data-rate="1.25" class="preset-btn py-1 text-xs font-bold rounded-lg bg-white border border-slate-200 text-slate-600 hover:border-blue-400 transition-colors">1.25x</button>
+            <button type="button" data-rate="1.5" class="preset-btn py-1 text-xs font-bold rounded-lg bg-white border border-slate-200 text-slate-600 hover:border-blue-400 transition-colors">1.5x</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 mt-2.5">
+          <div id="trainer-range-bar" class="flex items-center gap-1 overflow-x-auto py-0.5 no-scrollbar flex-1"></div>
+          <button id="btn-toggle-en" type="button" class="px-3 py-1.5 text-xs font-bold rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0">
+            英文: ON
+          </button>
+        </div>
+      </header>
+
+      <main id="script-container" class="flex-1 p-4 space-y-3 pb-28 overflow-y-auto"></main>
+
+      <div id="status-bar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-md bg-slate-900/95 backdrop-blur-md text-white p-3.5 rounded-2xl shadow-lg z-40">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2 overflow-hidden">
+            <span id="phase-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-500 text-white shrink-0">1. 日本語</span>
+            <p id="now-playing-text" class="text-xs font-semibold truncate text-slate-200">再生中...</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0 ml-2">
+            <button id="btn-repeat-current" type="button" class="text-xs font-bold bg-slate-800 hover:bg-slate-700 text-blue-300 px-2.5 py-1 rounded-lg border border-slate-700">もう一度</button>
+            <button id="btn-bar-stop" type="button" class="text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white px-2.5 py-1 rounded-lg">停止</button>
+          </div>
+        </div>
+        <div class="w-full bg-slate-700 h-1.5 rounded-full overflow-hidden">
+          <div id="phase-progress-bar" class="bg-blue-500 h-full w-0 transition-none"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================================
+         APP 3: リスニング＆シャドーイング（英文のみ連続再生プレーヤー）
+         ========================================================================= -->
+    <div id="view-app-listening" class="hidden flex-1 flex flex-col fade-in">
+      <header class="sticky top-[50px] z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 pt-3 pb-2.5 shadow-sm">
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <div class="min-w-0">
+            <span class="text-[10px] font-bold tracking-wider uppercase text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">Overlapping &amp; Shadowing</span>
+            <h1 class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5 truncate">英文リスニング＆シャドーイング</h1>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-listen-loop" type="button" class="flex items-center gap-1 bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold px-2.5 py-2 rounded-xl transition-all">
+              <span id="listen-loop-label">ループ: ON</span>
+            </button>
+            <button id="btn-listen-play-all" type="button" class="flex items-center gap-1 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-[11px] font-bold px-3 py-2 rounded-xl shadow-sm transition-all">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg>
+              <span>連続再生</span>
+            </button>
+            <button id="btn-listen-stop" type="button" class="flex items-center justify-center bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-600 active:scale-95 p-2 rounded-xl transition-all">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8 7a1 1 0 00-1 1v4a1 1 0 001 1h4a1 1 0 001-1V8a1 1 0 00-1-1H8z" clip-rule="evenodd"></path></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5 space-y-2">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-bold text-slate-600">再生スピード</span>
+              <span id="listen-speed-display" class="text-xs font-extrabold text-indigo-600 bg-indigo-100/70 px-2 py-0.5 rounded-lg font-mono">1.00x</span>
+            </div>
+            <input id="listen-speed-slider" type="range" min="0.5" max="2.0" step="0.05" value="1.0" class="w-full my-1">
+            <div class="grid grid-cols-5 gap-1.5 mt-1">
+              <button type="button" data-lrate="0.7" class="listen-preset-btn py-1 text-xs font-bold rounded-lg bg-white border border-slate-200 text-slate-600 hover:border-indigo-400 transition-colors">0.7x</button>
+              <button type="button" data-lrate="0.85" class="listen-preset-btn py-1 text-xs font-bold rounded-lg bg-white border border-slate-200 text-slate-600 hover:border-indigo-400 transition-colors">0.85x</button>
+              <button type="button" data-lrate="1.0" class="listen-preset-btn py-1 text-xs font-bold rounded-lg bg-indigo-600 border border-indigo-600 text-white transition-colors">1.0x</button>
+              <button type="button" data-lrate="1.15" class="listen-preset-btn py-1 text-xs font-bold rounded-lg bg-white border border-slate-200 text-slate-600 hover:border-indigo-400 transition-colors">1.15x</button>
+              <button type="button" data-lrate="1.3" class="listen-preset-btn py-1 text-xs font-bold rounded-lg bg-white border border-slate-200 text-slate-600 hover:border-indigo-400 transition-colors">1.3x</button>
+            </div>
+          </div>
+
+          <div class="pt-1.5 border-t border-slate-200/70">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-bold text-slate-600">文の間のインターバル（間）</span>
+              <span id="listen-gap-desc" class="text-[10px] font-semibold text-indigo-600">文の長さに連動（シャドーイング向け）</span>
+            </div>
+            <div class="grid grid-cols-5 gap-1">
+              <button type="button" data-gap="auto" class="listen-gap-btn py-1 text-[11px] font-bold rounded-lg bg-indigo-600 text-white transition-colors">自動連動</button>
+              <button type="button" data-gap="600" class="listen-gap-btn py-1 text-[11px] font-bold rounded-lg bg-white border border-slate-200 text-slate-600 hover:border-indigo-400 transition-colors">0.6秒</button>
+              <button type="button" data-gap="1500" class="listen-gap-btn py-1 text-[11px] font-bold rounded-lg bg-white border border-slate-200 text-slate-600 hover:border-indigo-400 transition-colors">1.5秒</button>
+              <button type="button" data-gap="2500" class="listen-gap-btn py-1 text-[11px] font-bold rounded-lg bg-white border border-slate-200 text-slate-600 hover:border-indigo-400 transition-colors">2.5秒</button>
+              <button type="button" data-gap="3500" class="listen-gap-btn py-1 text-[11px] font-bold rounded-lg bg-white border border-slate-200 text-slate-600 hover:border-indigo-400 transition-colors">3.5秒</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 mt-2">
+          <div id="listen-range-bar" class="flex items-center gap-1 overflow-x-auto py-0.5 no-scrollbar flex-1"></div>
+          <button id="btn-listen-toggle-ja" type="button" class="px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 whitespace-nowrap shrink-0">
+            和訳: ON
+          </button>
+        </div>
+      </header>
+
+      <main id="listening-container" class="flex-1 p-4 space-y-2.5 pb-28 overflow-y-auto"></main>
+
+      <div id="listen-status-bar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-md bg-slate-900/95 backdrop-blur-md text-white p-3.5 rounded-2xl shadow-lg z-40">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2 overflow-hidden">
+            <span id="listen-phase-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-indigo-500 text-white shrink-0">再生中</span>
+            <p id="listen-now-text" class="text-xs font-semibold truncate text-slate-200">...</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0 ml-2">
+            <button id="btn-listen-prev" type="button" class="text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1 rounded-lg border border-slate-700">◀</button>
+            <button id="btn-listen-next" type="button" class="text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1 rounded-lg border border-slate-700">▶</button>
+            <button id="btn-listen-bar-stop" type="button" class="text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white px-2.5 py-1 rounded-lg">停止</button>
+          </div>
+        </div>
+        <div class="w-full bg-slate-700 h-1.5 rounded-full overflow-hidden">
+          <div id="listen-progress-bar" class="bg-indigo-400 h-full w-0 transition-none"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================================
+         APP 4: マイ教材カスタマイズ画面（誰でも自分の単語・英文を取り込み＆保存）
+         ========================================================================= -->
+    <div id="view-app-custom" class="hidden flex-1 flex flex-col p-5 space-y-5 pb-20 overflow-y-auto fade-in">
+      <header class="border-b border-slate-100 pb-4">
+        <span class="text-xs font-bold tracking-wider uppercase text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">Personalize Your Deck</span>
+        <h1 class="text-xl font-extrabold text-slate-900 mt-2">マイ教材カスタマイズ</h1>
+        <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+          あなたが覚えたい英単語・チャンクや英文を取り込めます。データは<strong>お使いのブラウザ（端末）に自動保存</strong>されるため、他のユーザーのデータと混ざることはありません。
+        </p>
+      </header>
+
+      <!-- 現在のデータ状況カード -->
+      <section class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">現在の収録データ状況</h2>
+        <div class="grid grid-cols-2 gap-3 text-center">
+          <div class="bg-white border border-slate-200/80 rounded-xl p-3">
+            <span class="text-xs font-bold text-slate-500 block">単語・チャンククイズ</span>
+            <span id="custom-stat-vocab" class="text-2xl font-extrabold text-blue-600 mt-0.5 block">0 語</span>
+          </div>
+          <div class="bg-white border border-slate-200/80 rounded-xl p-3">
+            <span class="text-xs font-bold text-slate-500 block">瞬間英作文＆リスニング</span>
+            <span id="custom-stat-sentences" class="text-2xl font-extrabold text-indigo-600 mt-0.5 block">0 文</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 1. スプレッドシート / TSV 一括取り込み -->
+      <section class="bg-white border-2 border-slate-200 rounded-2xl p-4 space-y-3 shadow-2xs">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-extrabold text-slate-900">1. スプレッドシート / TSV 一括取り込み</h2>
+          <button id="btn-insert-sample-tsv" type="button" class="text-[11px] font-bold text-blue-600 hover:underline">
+            入力例をセット
+          </button>
+        </div>
+
+        <div class="flex bg-slate-100 p-1 rounded-xl">
+          <button id="import-type-sentences" type="button" class="flex-1 py-1.5 text-xs font-bold rounded-lg bg-white text-indigo-600 shadow-sm transition-all">
+            瞬間英作文＆リスニング文
+          </button>
+          <button id="import-type-vocab" type="button" class="flex-1 py-1.5 text-xs font-bold rounded-lg text-slate-500 hover:text-slate-700 transition-all">
+            単語・チャンククイズ
+          </button>
+        </div>
+
+        <div id="import-format-guide" class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-3 text-[11px] text-slate-700 leading-relaxed">
+          <p class="font-bold text-indigo-800 mb-1">📋 貼り付け形式（タブ区切り / カンマ区切り対応）:</p>
+          <p><code>日本語 [Tab] 英語</code> または <code>カテゴリー [Tab] 日本語 [Tab] 英語</code></p>
+          <p class="text-slate-500 mt-1">※GoogleスプレッドシートやExcelの2列・3列をそのままコピー＆ペーストできます。</p>
+        </div>
+
+        <textarea id="import-textarea" rows="6" placeholder="ここにテキストを貼り付けてください..." class="w-full border border-slate-300 rounded-xl p-3 text-xs font-mono focus:outline-none focus:border-blue-500"></textarea>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button id="btn-import-append" type="button" class="py-3 px-3 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-xs font-bold rounded-xl shadow-xs transition-all">
+            ＋ 今の教材に追加する
+          </button>
+          <button id="btn-import-replace" type="button" class="py-3 px-3 bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white text-xs font-bold rounded-xl shadow-xs transition-all">
+            ↻ このデータに入れ替える
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. 1件ずつクイック追加フォーム -->
+      <section class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+        <h2 class="text-base font-extrabold text-slate-900">2. 1フレーズずつクイック追加</h2>
+        <div class="space-y-2.5">
+          <div>
+            <label class="text-[11px] font-bold text-slate-500 block mb-1">カテゴリー（任意）</label>
+            <input id="quick-add-cat" type="text" placeholder="例：日常会話・仕事" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-500 block mb-1">日本語訳（必須）</label>
+            <input id="quick-add-ja" type="text" placeholder="例：ちょっと確認してもいいですか？" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-500 block mb-1">英語フレーズ（必須）</label>
+            <input id="quick-add-en" type="text" placeholder="例：Mind if I double-check this?" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-blue-500">
+          </div>
+          <button id="btn-quick-add-submit" type="button" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs font-bold rounded-xl shadow-xs transition-all">
+            瞬間英作文＆リスニングに追加する
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. バックアップ＆初期化 -->
+      <section class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5">
+        <h2 class="text-sm font-extrabold text-slate-800">3. バックアップ＆初期サンプル復元</h2>
+        <p class="text-[11px] text-slate-500">別デバイスへデータを移すときのJSONバックアップや、初期サンプル状態へのリセットが行えます。</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-backup-json" type="button" class="py-2.5 px-3 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold rounded-xl transition-colors">
+            JSONバックアップコピー
+          </button>
+          <button id="btn-restore-defaults" type="button" class="py-2.5 px-3 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 text-xs font-bold rounded-xl transition-colors">
+            初期サンプルに戻す
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== トースト通知 ==================== -->
+    <div id="toast-banner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 fade-in">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toast-message">完了しました</span>
+    </div>
+
+    <!-- ==================== カスタム確認モーダル ==================== -->
+    <div id="custom-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-xl fade-in">
+        <h3 id="modal-title" class="text-lg font-bold text-slate-900 mb-2">確認</h3>
+        <p id="modal-message" class="text-sm text-slate-600 mb-5 leading-relaxed">メッセージ</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="modal-btn-cancel" type="button" class="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm rounded-xl transition-colors">
+            キャンセル
+          </button>
+          <button id="modal-btn-confirm" type="button" class="py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm rounded-xl transition-colors">
+            OK
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 初期サンプルデータ（初めて開いた人がすぐ試せる実用フレーズ＆単語セット）
+    // =========================================================================
+    const DEFAULT_VOCAB_DATA = [
+      { id: 1, word: "figure out", wordJa: "解決する・理解する", phraseTemplate: "(____) the problem", phraseJa: "問題を解決する", exampleEn: "Let's figure out how to fix this issue before the meeting starts.", exampleJa: "会議が始まる前に、この問題をどう解決するか考えよう。" },
+      { id: 2, word: "double-check", wordJa: "再確認する・二重チェックする", phraseTemplate: "(____) the schedule", phraseJa: "スケジュールを再確認する", exampleEn: "Could you double-check the numbers on this report just to be sure?", exampleJa: "念のため、このレポートの数字を再確認してもらえますか？" },
+      { id: 3, word: "asap", wordJa: "できるだけ早く", phraseTemplate: "get back to you (____)", phraseJa: "できるだけ早く折り返す", exampleEn: "We're running low on supplies, so please place an order ASAP.", exampleJa: "備品が不足し始めているので、できるだけ早く発注してください。" },
+      { id: 4, word: "postpone", wordJa: "延期する", phraseTemplate: "(____) the meeting", phraseJa: "会議を延期する", exampleEn: "We had to postpone our outdoor event due to heavy rain.", exampleJa: "大雨のため、屋外イベントを延期せざるを得なかった。" },
+      { id: 5, word: "coordinate", wordJa: "調整する・連携する", phraseTemplate: "(____) the delivery", phraseJa: "配達を調整する", exampleEn: "It takes good teamwork to coordinate schedules across different departments.", exampleJa: "異なる部署間でスケジュールを調整するには良いチームワークが必要だ。" },
+      { id: 6, word: "discrepancy", wordJa: "食い違い・不一致", phraseTemplate: "find a (____)", phraseJa: "食い違いを見つける", exampleEn: "I noticed a slight discrepancy between the invoice and the receipt.", exampleJa: "請求書と領収書の間にわずかな食い違いがあることに気づいた。" },
+      { id: 7, word: "follow up", wordJa: "追跡確認する・再度連絡する", phraseTemplate: "(____) with the client", phraseJa: "顧客に再度連絡する", exampleEn: "If we don't hear back by tomorrow, I'll follow up with a quick email.", exampleJa: "明日までに返事がなければ、確認の短いメールを送るつもりだ。" },
+      { id: 8, word: "without", wordJa: "without ～ing（～せずに）", phraseTemplate: "(____) asking me first", phraseJa: "私に先に確認せずに", exampleEn: "Don't change the settings without checking with the team lead first.", exampleJa: "チームリーダーに先に確認せずに設定を変えないでください。" },
+      { id: 9, word: "tend to", wordJa: "tend to ～（～しがちだ）", phraseTemplate: "(____) forget when busy", phraseJa: "忙しいと忘れがちだ", exampleEn: "People tend to rush their work when deadlines are tight.", exampleJa: "締め切りが迫っていると、人は仕事を急ぎがちだ。" },
+      { id: 10, word: "make a habit of", wordJa: "Make a habit of ～ing（～する習慣をつける）", phraseTemplate: "(____) taking notes", phraseJa: "メモを取る習慣をつける", exampleEn: "Make a habit of backing up your files at the end of every week.", exampleJa: "毎週末にファイルのバックアップを取る習慣をつけなさい。" }
+    ];
+
+    const DEFAULT_SENTENCES = [
+      { category: "日常・確認", ja: "ちょっと確認してもいいですか？", en: "Mind if I double-check this?" },
+      { category: "日常・依頼", ja: "今日中にメールを送ってもらえますか？", en: "Could you send me the email by the end of the day?" },
+      { category: "日常・状況", ja: "今ちょっと手が離せないので、後で折り返します。", en: "I'm tied up right now, so I'll get back to you later." },
+      { category: "日常・共有", ja: "この情報を全員に共有してください。", en: "Please share this information with everyone." },
+      { category: "期限・質問", ja: "これはいつまでに必要ですか？", en: "When do you need this by?" },
+      { category: "期限・指示", ja: "3時までにこれを仕上げてください。", en: "Get this done by 3." },
+      { category: "注意・確認", ja: "私に先に確認せずにこれを使わないで！", en: "Don't use this without asking me first!" },
+      { category: "買い物・声かけ", ja: "今から買い物に行くけど、何か買ってきてほしいものある？", en: "I'm going shopping. Do you need me to pick up anything?" },
+      { category: "口語・仮定", ja: "昨日言ってくれていたら、朝一番で手配できたのに。", en: "If you'd told me yesterday, we could've arranged it first thing this morning." },
+      { category: "チャンク", ja: "念のため再確認しておくに越したことはないよ。", en: "It's always a good idea to double-check just in case." }
+    ];
+
+    // LocalStorage キー（この独立アプリ専用・ユーザー個別のブラウザに保存）
+    const STORAGE_KEY_CUSTOM_VOCAB = 'my_english_deck_vocab_v1';
+    const STORAGE_KEY_CUSTOM_SENTENCES = 'my_english_deck_sentences_v1';
+    const STORAGE_KEY_WEAK = 'my_english_deck_weak_ids_v1';
+    const STORAGE_KEY_COMPLETED = 'my_english_deck_completed_v1';
+
+    let VOCAB_DATA = [];
+    let SENTENCES_DATA = [];
+
+    function loadUserDatasets() {
+      try {
+        const savedVocab = localStorage.getItem(STORAGE_KEY_CUSTOM_VOCAB);
+        VOCAB_DATA = savedVocab ? JSON.parse(savedVocab) : JSON.parse(JSON.stringify(DEFAULT_VOCAB_DATA));
+      } catch (e) {
+        VOCAB_DATA = JSON.parse(JSON.stringify(DEFAULT_VOCAB_DATA));
+      }
+
+      try {
+        const savedSentences = localStorage.getItem(STORAGE_KEY_CUSTOM_SENTENCES);
+        SENTENCES_DATA = savedSentences ? JSON.parse(savedSentences) : JSON.parse(JSON.stringify(DEFAULT_SENTENCES));
+      } catch (e) {
+        SENTENCES_DATA = JSON.parse(JSON.stringify(DEFAULT_SENTENCES));
+      }
+      updateCustomStatsUI();
+    }
+
+    function saveUserDatasets() {
+      try {
+        localStorage.setItem(STORAGE_KEY_CUSTOM_VOCAB, JSON.stringify(VOCAB_DATA));
+        localStorage.setItem(STORAGE_KEY_CUSTOM_SENTENCES, JSON.stringify(SENTENCES_DATA));
+      } catch (e) {
+        showToast('ブラウザの保存容量上限に達しました');
+      }
+      updateCustomStatsUI();
+    }
+
+    function updateCustomStatsUI() {
+      const vEl = document.getElementById('custom-stat-vocab');
+      const sEl = document.getElementById('custom-stat-sentences');
+      if (vEl) vEl.textContent = `${VOCAB_DATA.length} 語`;
+      if (sEl) sEl.textContent = `${SENTENCES_DATA.length} 文`;
+    }
+
+    // =========================================================================
+    // 2. モバイルブラウザ対応 Web Speech API ヘルパー
+    // =========================================================================
+    let speechUnlocked = false;
+    function unlockSpeechEngine() {
+      if (speechUnlocked || !('speechSynthesis' in window)) return;
+      try {
+        const silent = new SpeechSynthesisUtterance('');
+        silent.volume = 0;
+        window.speechSynthesis.speak(silent);
+        speechUnlocked = true;
+      } catch (e) {}
+    }
+
+    function loadVoicesSafe() {
+      if ('speechSynthesis' in window) window.speechSynthesis.getVoices();
+    }
+
+    // =========================================================================
+    // 3. ポータル全体ナビゲーション管理（4タブ対応）
+    // =========================================================================
+    const navBtns = {
+      quiz: document.getElementById('nav-app-quiz'),
+      trainer: document.getElementById('nav-app-trainer'),
+      listening: document.getElementById('nav-app-listening'),
+      custom: document.getElementById('nav-app-custom')
+    };
+    const views = {
+      quiz: document.getElementById('view-app-quiz'),
+      trainer: document.getElementById('view-app-trainer'),
+      listening: document.getElementById('view-app-listening'),
+      custom: document.getElementById('view-app-custom')
+    };
+
+    function switchMainApp(targetApp) {
+      unlockSpeechEngine();
+      stopAllTrainerAudio();
+      stopAllListeningAudio();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+      const activeClass = 'flex items-center justify-center gap-1 py-2 px-1 rounded-lg text-[11px] sm:text-xs font-bold bg-blue-600 text-white shadow-sm transition-all';
+      const activeEmeraldClass = 'flex items-center justify-center gap-1 py-2 px-1 rounded-lg text-[11px] sm:text-xs font-bold bg-emerald-600 text-white shadow-sm transition-all';
+      const inactiveClass = 'flex items-center justify-center gap-1 py-2 px-1 rounded-lg text-[11px] sm:text-xs font-bold text-slate-300 hover:text-white transition-all';
+      const inactiveEmeraldClass = 'flex items-center justify-center gap-1 py-2 px-1 rounded-lg text-[11px] sm:text-xs font-bold text-emerald-300 hover:text-white transition-all';
+
+      Object.keys(views).forEach(k => views[k].classList.add('hidden'));
+      navBtns.quiz.className = inactiveClass;
+      navBtns.trainer.className = inactiveClass;
+      navBtns.listening.className = inactiveClass;
+      navBtns.custom.className = inactiveEmeraldClass;
+
+      views[targetApp].classList.remove('hidden');
+      if (targetApp === 'custom') {
+        navBtns.custom.className = activeEmeraldClass;
+        updateCustomStatsUI();
+      } else {
+        navBtns[targetApp].className = activeClass;
+        if (targetApp === 'quiz') renderQuizHome();
+        if (targetApp === 'trainer') {
+          trainerState.range = 'all';
+          renderTrainerRangeButtons();
+          renderTrainerScripts();
+        }
+        if (targetApp === 'listening') {
+          listenState.range = 'all';
+          renderListeningRangeButtons();
+          renderListeningList();
+        }
+      }
+    }
+
+    navBtns.quiz.addEventListener('click', () => switchMainApp('quiz'));
+    navBtns.trainer.addEventListener('click', () => switchMainApp('trainer'));
+    navBtns.listening.addEventListener('click', () => switchMainApp('listening'));
+    navBtns.custom.addEventListener('click', () => switchMainApp('custom'));
+
+    // =========================================================================
+    // 4. APP 1: 英単語クイズ ロジック
+    // =========================================================================
+    let quizState = {
+      weakIds: new Set(),
+      completedSections: new Set(),
+      currentSectionIndex: 0,
+      currentMode: 'all',
+      quizQueue: [],
+      currentIndex: 0,
+      sessionCorrectCount: 0,
+      sessionWrongIds: []
+    };
+
+    const quizScreens = {
+      home: document.getElementById('quiz-screen-home'),
+      play: document.getElementById('quiz-screen-play'),
+      result: document.getElementById('quiz-screen-result')
+    };
+
+    function loadQuizProgress() {
+      try {
+        quizState.weakIds = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY_WEAK) || '[]'));
+        quizState.completedSections = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY_COMPLETED) || '[]'));
+      } catch (e) {
+        quizState.weakIds = new Set();
+        quizState.completedSections = new Set();
+      }
+    }
+
+    function saveQuizProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY_WEAK, JSON.stringify([...quizState.weakIds]));
+        localStorage.setItem(STORAGE_KEY_COMPLETED, JSON.stringify([...quizState.completedSections]));
+      } catch (e) {}
+    }
+
+    function showQuizScreen(targetName) {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      Object.values(quizScreens).forEach(el => el.classList.add('hidden'));
+      if (quizScreens[targetName]) quizScreens[targetName].classList.remove('hidden');
+    }
+
+    function showConfirmModal(title, message, confirmText = 'OK', isDanger = true) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('custom-modal');
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-message').textContent = message;
+        const btnCancel = document.getElementById('modal-btn-cancel');
+        const btnConfirm = document.getElementById('modal-btn-confirm');
+
+        btnConfirm.textContent = confirmText;
+        btnConfirm.className = isDanger
+          ? 'py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm rounded-xl transition-colors'
+          : 'py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-xl transition-colors';
+
+        modal.classList.remove('hidden');
+
+        const cleanup = () => {
+          modal.classList.add('hidden');
+          btnCancel.removeEventListener('click', onCancel);
+          btnConfirm.removeEventListener('click', onConfirm);
+        };
+        const onCancel = () => { cleanup(); resolve(false); };
+        const onConfirm = () => { cleanup(); resolve(true); };
+
+        btnCancel.addEventListener('click', onCancel);
+        btnConfirm.addEventListener('click', onConfirm);
+      });
+    }
+
+    function speakQuizEnglish(text) {
+      if (!('speechSynthesis' in window) || !text) return;
+      unlockSpeechEngine();
+      window.speechSynthesis.cancel();
+      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = 1.0;
+      const voices = window.speechSynthesis.getVoices();
+      const usVoice = voices.find(v => v.lang.includes('en-US') && (v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Natural')))
+                   || voices.find(v => v.lang.includes('en-US'));
+      if (usVoice) utterance.voice = usVoice;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+
+    function formatAnswerData(item) {
+      const lowerWord = (item.word || '').toLowerCase();
+      const trimmedTemplate = (item.phraseTemplate || '(____)').trim();
+      const startsWithBlank = trimmedTemplate.startsWith('(____)');
+
+      let displayWord = lowerWord;
+      if (startsWithBlank && lowerWord.length > 0) {
+        displayWord = lowerWord.charAt(0).toUpperCase() + lowerWord.slice(1);
+      }
+
+      const fullPhrase = trimmedTemplate.includes('(____)')
+        ? trimmedTemplate.replace('(____)', displayWord)
+        : displayWord;
+
+      const highlightedPhraseHtml = trimmedTemplate.includes('(____)')
+        ? escapeHtml(trimmedTemplate).replace(
+            '(____)',
+            `<span class="inline-block bg-blue-100 text-blue-800 border-b-2 border-blue-600 px-2 py-0.5 rounded-md font-extrabold">${escapeHtml(displayWord)}</span>`
+          )
+        : `<span class="inline-block bg-blue-100 text-blue-800 border-b-2 border-blue-600 px-2 py-0.5 rounded-md font-extrabold">${escapeHtml(displayWord)}</span>`;
+
+      return { displayWord, fullPhrase, highlightedPhraseHtml };
+    }
+
+    function renderQuizHome() {
+      const sectionListEl = document.getElementById('section-list');
+      sectionListEl.innerHTML = '';
+
+      const chunkSize = 10;
+      const totalSections = Math.ceil(VOCAB_DATA.length / chunkSize);
+      const validIds = new Set(VOCAB_DATA.map(v => v.id));
+      const activeWeakCount = [...quizState.weakIds].filter(id => validIds.has(id)).length;
+      const masteredCount = Math.max(0, VOCAB_DATA.length - activeWeakCount);
+      document.getElementById('total-progress-badge').textContent = `習得状況: ${masteredCount} / ${VOCAB_DATA.length}選`;
+
+      if (VOCAB_DATA.length === 0) {
+        sectionListEl.innerHTML = `<div class="text-center py-10 text-sm text-slate-500">登録されている単語がありません。「マイ教材」タブから追加してください。</div>`;
+        return;
+      }
+
+      for (let i = 0; i < totalSections; i++) {
+        const startIdx = i * chunkSize;
+        const sectionItems = VOCAB_DATA.slice(startIdx, startIdx + chunkSize);
+        const weakCount = sectionItems.filter(item => quizState.weakIds.has(item.id)).length;
+        const isCompleted = quizState.completedSections.has(i);
+
+        let statusBadgeHtml = '';
+        if (!isCompleted && weakCount === 0) {
+          statusBadgeHtml = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">未着手</span>`;
+        } else if (weakCount === 0 && isCompleted) {
+          statusBadgeHtml = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-700">マスター済み ✨</span>`;
+        } else {
+          statusBadgeHtml = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">残り苦手: ${weakCount}問</span>`;
+        }
+
+        const card = document.createElement('div');
+        card.className = 'bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs hover:border-blue-200 transition-colors';
+
+        const isCustomItem = sectionItems.some(it => it.isCustom);
+        const topicLabel = isCustomItem ? 'マイ追加' : 'サンプルセット';
+        const badgeStyle = isCustomItem ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600';
+
+        const headerDiv = document.createElement('div');
+        headerDiv.className = 'flex items-center justify-between mb-3';
+        headerDiv.innerHTML = `
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-extrabold text-slate-900">Section ${i + 1}</h2>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${badgeStyle}">${topicLabel}</span>
+            </div>
+            <p class="text-xs text-slate-400 font-medium mt-0.5">No. ${startIdx + 1} 〜 ${startIdx + sectionItems.length}</p>
+          </div>
+          <div>${statusBadgeHtml}</div>
+        `;
+        card.appendChild(headerDiv);
+
+        if (!isCompleted && weakCount === 0) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-sm font-bold rounded-xl shadow-xs transition-all';
+          btn.textContent = '解いてみる';
+          btn.addEventListener('click', () => startQuiz(i, 'all'));
+          card.appendChild(btn);
+        } else if (weakCount > 0) {
+          const grid = document.createElement('div');
+          grid.className = 'grid grid-cols-2 gap-2';
+
+          const btnAll = document.createElement('button');
+          btnAll.type = 'button';
+          btnAll.className = 'py-2.5 px-3 bg-white hover:bg-slate-50 active:scale-[0.98] text-blue-600 border border-blue-200 text-xs sm:text-sm font-bold rounded-xl transition-all';
+          btnAll.textContent = 'もう一度解く';
+          btnAll.addEventListener('click', () => startQuiz(i, 'all'));
+
+          const btnWeak = document.createElement('button');
+          btnWeak.type = 'button';
+          btnWeak.className = 'py-2.5 px-3 bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition-all';
+          btnWeak.textContent = `苦手のみ (${weakCount})`;
+          btnWeak.addEventListener('click', () => startQuiz(i, 'weak'));
+
+          grid.appendChild(btnAll);
+          grid.appendChild(btnWeak);
+          card.appendChild(grid);
+        } else {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full py-2.5 px-4 bg-blue-50 hover:bg-blue-100 active:scale-[0.98] text-blue-700 text-sm font-bold rounded-xl transition-all';
+          btn.textContent = 'もう一度解く';
+          btn.addEventListener('click', () => startQuiz(i, 'all'));
+          card.appendChild(btn);
+        }
+
+        sectionListEl.appendChild(card);
+      }
+    }
+
+    function startQuiz(sectionIndex, mode) {
+      unlockSpeechEngine();
+      const chunkSize = 10;
+      const startIdx = sectionIndex * chunkSize;
+      const sectionItems = VOCAB_DATA.slice(startIdx, startIdx + chunkSize);
+      const targetQueue = mode === 'weak'
+        ? sectionItems.filter(item => quizState.weakIds.has(item.id))
+        : [...sectionItems];
+
+      if (targetQueue.length === 0) return;
+
+      quizState.currentSectionIndex = sectionIndex;
+      quizState.currentMode = mode;
+      quizState.quizQueue = targetQueue;
+      quizState.currentIndex = 0;
+      quizState.sessionCorrectCount = 0;
+      quizState.sessionWrongIds = [];
+
+      showQuizScreen('play');
+      renderQuizQuestion();
+    }
+
+    function renderQuizQuestion() {
+      const item = quizState.quizQueue[quizState.currentIndex];
+      const total = quizState.quizQueue.length;
+      const currentNum = quizState.currentIndex + 1;
+
+      const modeText = quizState.currentMode === 'weak' ? ' (苦手復習)' : '';
+      document.getElementById('quiz-section-label').textContent = `Section ${quizState.currentSectionIndex + 1}${modeText}`;
+      document.getElementById('quiz-counter').textContent = `${currentNum} / ${total}`;
+      document.getElementById('quiz-progress-bar').style.width = `${(currentNum / total) * 100}%`;
+
+      document.getElementById('hint-word-ja').textContent = item.wordJa;
+      document.getElementById('hint-phrase-ja').textContent = item.phraseJa || '';
+
+      const blankPhraseHtml = escapeHtml(item.phraseTemplate || '(____)').replace(
+        '(____)',
+        `<span class="inline-block border-b-2 border-blue-500 text-blue-600 px-2 font-mono font-bold">(____)</span>`
+      );
+      document.getElementById('quiz-phrase-display').innerHTML = blankPhraseHtml;
+
+      document.getElementById('answer-reveal-area').classList.add('hidden');
+      document.getElementById('judge-buttons-area').classList.add('hidden');
+      document.getElementById('btn-show-answer').classList.remove('hidden');
+    }
+
+    function revealQuizAnswer() {
+      const item = quizState.quizQueue[quizState.currentIndex];
+      const formatted = formatAnswerData(item);
+
+      document.getElementById('quiz-phrase-display').innerHTML = formatted.highlightedPhraseHtml;
+      document.getElementById('answer-word-text').textContent = formatted.displayWord;
+
+      const exampleBox = document.getElementById('example-box-container');
+      if (item.exampleEn) {
+        exampleBox.classList.remove('hidden');
+        document.getElementById('answer-example-en').textContent = item.exampleEn;
+        document.getElementById('answer-example-ja').textContent = item.exampleJa || '';
+      } else {
+        exampleBox.classList.add('hidden');
+      }
+
+      document.getElementById('btn-show-answer').classList.add('hidden');
+      document.getElementById('answer-reveal-area').classList.remove('hidden');
+      document.getElementById('judge-buttons-area').classList.remove('hidden');
+
+      document.getElementById('btn-speak-word').onclick = () => speakQuizEnglish(formatted.displayWord);
+      document.getElementById('btn-speak-phrase').onclick = () => speakQuizEnglish(formatted.fullPhrase);
+      document.getElementById('btn-speak-example').onclick = () => speakQuizEnglish(item.exampleEn);
+    }
+
+    function handleQuizJudge(isCorrect) {
+      const item = quizState.quizQueue[quizState.currentIndex];
+      if (isCorrect) {
+        quizState.sessionCorrectCount++;
+        quizState.weakIds.delete(item.id);
+      } else {
+        quizState.weakIds.add(item.id);
+        quizState.sessionWrongIds.push(item.id);
+      }
+      saveQuizProgress();
+
+      if (quizState.currentIndex + 1 < quizState.quizQueue.length) {
+        quizState.currentIndex++;
+        renderQuizQuestion();
+      } else {
+        finishQuizSession();
+      }
+    }
+
+    function finishQuizSession() {
+      quizState.completedSections.add(quizState.currentSectionIndex);
+      saveQuizProgress();
+
+      const total = quizState.quizQueue.length;
+      const correct = quizState.sessionCorrectCount;
+      const wrongCount = quizState.sessionWrongIds.length;
+
+      document.getElementById('result-section-title').textContent = `Section ${quizState.currentSectionIndex + 1} 完了`;
+      document.getElementById('result-correct-count').textContent = correct;
+      document.getElementById('result-total-count').textContent = total;
+
+      const msgEl = document.getElementById('result-message');
+      const retryWeakBtn = document.getElementById('btn-retry-weak');
+
+      if (wrongCount === 0) {
+        msgEl.textContent = '全問正解です！素晴らしい！✨';
+        retryWeakBtn.classList.add('hidden');
+      } else {
+        msgEl.textContent = `${wrongCount}問が「苦手」に保存されました。復習して完璧にしましょう！`;
+        retryWeakBtn.classList.remove('hidden');
+      }
+
+      showQuizScreen('result');
+    }
+
+    document.getElementById('btn-show-answer').addEventListener('click', revealQuizAnswer);
+    document.getElementById('btn-judge-wrong').addEventListener('click', () => handleQuizJudge(false));
+    document.getElementById('btn-judge-correct').addEventListener('click', () => handleQuizJudge(true));
+
+    document.getElementById('btn-abort').addEventListener('click', async () => {
+      const confirmed = await showConfirmModal(
+        'クイズを中断しますか？',
+        '現在のセクションの進捗は破棄され、ホーム画面に戻ります。',
+        '中断して戻る',
+        true
+      );
+      if (confirmed) {
+        quizState.quizQueue = [];
+        quizState.currentIndex = 0;
+        renderQuizHome();
+        showQuizScreen('home');
+      }
+    });
+
+    document.getElementById('btn-retry-weak').addEventListener('click', () => startQuiz(quizState.currentSectionIndex, 'weak'));
+    document.getElementById('btn-back-home').addEventListener('click', () => {
+      renderQuizHome();
+      showQuizScreen('home');
+    });
+
+    document.getElementById('btn-copy-all-master').addEventListener('click', () => {
+      const lines = [];
+      lines.push('=== 単語・チャンク一覧 ===');
+      lines.push(['No.', '単語・チャンク', '日本語訳', '実践フレーズ', 'フレーズ訳', '例文', '例文訳'].join('\t'));
+
+      VOCAB_DATA.forEach((item, idx) => {
+        const formatted = formatAnswerData(item);
+        lines.push([
+          idx + 1,
+          item.word,
+          item.wordJa,
+          formatted.fullPhrase,
+          item.phraseJa || '',
+          item.exampleEn || '',
+          item.exampleJa || ''
+        ].map(v => String(v).replace(/\t|\n/g, ' ')).join('\t'));
+      });
+
+      lines.push('');
+      lines.push('=== 瞬間英作文＆リスニング一覧 ===');
+      lines.push(['No.', 'カテゴリー', '日本語', '英語'].join('\t'));
+      SENTENCES_DATA.forEach((item, idx) => {
+        lines.push([idx + 1, item.category, item.ja, item.en].map(v => String(v).replace(/\t|\n/g, ' ')).join('\t'));
+      });
+
+      copyTextToClipboard(lines.join('\n'), `全${VOCAB_DATA.length}語＆全${SENTENCES_DATA.length}文を一括コピーしました！`);
+    });
+
+    document.getElementById('btn-reset-all').addEventListener('click', async () => {
+      const confirmed = await showConfirmModal(
+        '学習履歴のリセット',
+        'すべてのセクションの完了状態と苦手単語データを初期化しますか？（登録したマイ教材は消えません）',
+        'リセットする',
+        true
+      );
+      if (confirmed) {
+        localStorage.removeItem(STORAGE_KEY_WEAK);
+        localStorage.removeItem(STORAGE_KEY_COMPLETED);
+        quizState.weakIds.clear();
+        quizState.completedSections.clear();
+        renderQuizHome();
+      }
+    });
+
+    // =========================================================================
+    // 5. APP 2: 日本語→空白→英語 トレーナー ロジック
+    // =========================================================================
+    let trainerState = {
+      range: 'all',
+      rate: 1.0,
+      showEn: true,
+      isPlayingSequence: false,
+      currentIndex: -1,
+      playToken: 0,
+      pauseTimer: null,
+      progressAnimId: null,
+      resumeKeepAliveId: null
+    };
+
+    window._activeUtterance = null;
+
+    const containerEl = document.getElementById('script-container');
+    const speedSlider = document.getElementById('speed-slider');
+    const speedDisplay = document.getElementById('speed-display');
+    const presetBtns = document.querySelectorAll('.preset-btn');
+    const statusBar = document.getElementById('status-bar');
+    const phaseBadge = document.getElementById('phase-badge');
+    const nowPlayingText = document.getElementById('now-playing-text');
+    const phaseProgressBar = document.getElementById('phase-progress-bar');
+
+    function setPlaybackRate(newRate) {
+      const clamped = Math.min(2.0, Math.max(0.5, parseFloat(newRate)));
+      trainerState.rate = clamped;
+      speedSlider.value = clamped;
+      speedDisplay.textContent = `${clamped.toFixed(2)}x`;
+
+      presetBtns.forEach(btn => {
+        const btnRate = parseFloat(btn.dataset.rate);
+        btn.className = Math.abs(btnRate - clamped) < 0.01
+          ? 'preset-btn py-1 text-xs font-bold rounded-lg bg-blue-600 border border-blue-600 text-white transition-colors'
+          : 'preset-btn py-1 text-xs font-bold rounded-lg bg-white border border-slate-200 text-slate-600 hover:border-blue-400 transition-colors';
+      });
+    }
+
+    function estimateEnglishDurationMs(enText, rate) {
+      const words = enText.trim().split(/\s+/).length;
+      const chars = enText.replace(/[^a-zA-Z0-9]/g, '').length;
+      const pauses = (enText.match(/[,.?!]/g) || []).length;
+      const baseMs = Math.max(1200, (words * 330) + (chars * 22) + (pauses * 220));
+      return Math.round(baseMs / rate);
+    }
+
+    function clearTrainerTimers() {
+      if (trainerState.pauseTimer) { clearTimeout(trainerState.pauseTimer); trainerState.pauseTimer = null; }
+      if (trainerState.progressAnimId) { cancelAnimationFrame(trainerState.progressAnimId); trainerState.progressAnimId = null; }
+      if (trainerState.resumeKeepAliveId) { clearInterval(trainerState.resumeKeepAliveId); trainerState.resumeKeepAliveId = null; }
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      window._activeUtterance = null;
+    }
+
+    function stopAllTrainerAudio() {
+      trainerState.playToken++;
+      trainerState.isPlayingSequence = false;
+      trainerState.currentIndex = -1;
+      clearTrainerTimers();
+      clearCardHighlights();
+      statusBar.classList.add('hidden');
+    }
+
+    function clearCardHighlights() {
+      document.querySelectorAll('.script-card').forEach(card => {
+        card.classList.remove('playing-card', 'pause-card');
+        const stepLabel = card.querySelector('.card-step-badge');
+        if (stepLabel) stepLabel.classList.add('hidden');
+        const enText = card.querySelector('.en-text');
+        if (enText) {
+          enText.classList.toggle('blur-sm', !trainerState.showEn);
+          enText.classList.toggle('select-none', !trainerState.showEn);
+        }
+      });
+    }
+
+    function updateCardPhaseUI(index, phase) {
+      clearCardHighlights();
+      const card = document.getElementById(`card-${index}`);
+      if (!card) return;
+      const stepBadge = card.querySelector('.card-step-badge');
+      const enText = card.querySelector('.en-text');
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      if (phase === 'ja') {
+        card.classList.add('playing-card');
+        if (stepBadge) { stepBadge.textContent = '1. 日本語'; stepBadge.className = 'card-step-badge text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-500 text-white'; }
+        if (enText) enText.classList.add('blur-sm', 'select-none');
+      } else if (phase === 'pause') {
+        card.classList.add('pause-card');
+        if (stepBadge) { stepBadge.textContent = '2. 空白（発話タイム）'; stepBadge.className = 'card-step-badge text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-amber-500 text-white'; }
+        if (enText) enText.classList.add('blur-sm', 'select-none');
+      } else if (phase === 'en') {
+        card.classList.add('playing-card');
+        if (stepBadge) { stepBadge.textContent = '3. 英語'; stepBadge.className = 'card-step-badge text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-blue-600 text-white'; }
+        if (enText) enText.classList.remove('blur-sm', 'select-none');
+      }
+    }
+
+    function speakTrainerPromise(text, lang, rate, token) {
+      return new Promise((resolve) => {
+        if (!('speechSynthesis' in window) || token !== trainerState.playToken) { resolve(); return; }
+        window.speechSynthesis.cancel();
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+
+        const utterance = new SpeechSynthesisUtterance(text);
+        window._activeUtterance = utterance;
+        utterance.lang = lang;
+        utterance.rate = rate;
+
+        const voices = window.speechSynthesis.getVoices();
+        if (lang === 'en-US') {
+          const enVoice = voices.find(v => v.lang.includes('en-US') && (v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Natural'))) || voices.find(v => v.lang.includes('en'));
+          if (enVoice) utterance.voice = enVoice;
+        } else if (lang === 'ja-JP') {
+          const jaVoice = voices.find(v => v.lang.includes('ja') && (v.name.includes('Google') || v.name.includes('Kyoko') || v.name.includes('O-Ren'))) || voices.find(v => v.lang.includes('ja'));
+          if (jaVoice) utterance.voice = jaVoice;
+        }
+
+        let resolved = false;
+        const done = () => { if (!resolved) { resolved = true; clearTimeout(safetyTimer); resolve(); } };
+        const fallbackMs = Math.max(1800, (text.length * (lang === 'ja-JP' ? 230 : 95)) / rate + 1200);
+        const safetyTimer = setTimeout(done, fallbackMs);
+
+        utterance.onend = done;
+        utterance.onerror = done;
+
+        setTimeout(() => {
+          if (token !== trainerState.playToken) { done(); return; }
+          window.speechSynthesis.speak(utterance);
+        }, 40);
+      });
+    }
+
+    function waitPausePromise(durationMs, token) {
+      return new Promise((resolve) => {
+        if (token !== trainerState.playToken) { resolve(); return; }
+        const startTime = performance.now();
+        function animateBar(now) {
+          if (token !== trainerState.playToken) return;
+          const elapsed = now - startTime;
+          phaseProgressBar.style.width = `${Math.min(100, (elapsed / durationMs) * 100)}%`;
+          nowPlayingText.textContent = `空白タイム（あと ${Math.max(0, (durationMs - elapsed) / 1000).toFixed(1)}秒）`;
+          if (elapsed < durationMs) trainerState.progressAnimId = requestAnimationFrame(animateBar);
+        }
+        phaseProgressBar.className = 'bg-amber-400 h-full w-0';
+        trainerState.progressAnimId = requestAnimationFrame(animateBar);
+
+        trainerState.pauseTimer = setTimeout(() => {
+          if (trainerState.progressAnimId) { cancelAnimationFrame(trainerState.progressAnimId); trainerState.progressAnimId = null; }
+          phaseProgressBar.style.width = '100%';
+          resolve();
+        }, durationMs);
+      });
+    }
+
+    function getFilteredTrainerList() {
+      if (trainerState.range !== 'all') {
+        const rangeIdx = parseInt(trainerState.range, 10);
+        return SENTENCES_DATA.slice(rangeIdx * 10, rangeIdx * 10 + 10);
+      }
+      return SENTENCES_DATA;
+    }
+
+    function renderTrainerRangeButtons() {
+      const rangeBar = document.getElementById('trainer-range-bar');
+      rangeBar.innerHTML = '';
+      const total = SENTENCES_DATA.length;
+      const chunks = Math.ceil(total / 10);
+
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button';
+      allBtn.className = trainerState.range === 'all'
+        ? 'px-2.5 py-1 text-[11px] font-bold rounded-lg bg-blue-600 text-white whitespace-nowrap'
+        : 'px-2.5 py-1 text-[11px] font-bold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap';
+      allBtn.textContent = `すべて (${total})`;
+      allBtn.addEventListener('click', () => {
+        stopAllTrainerAudio();
+        trainerState.range = 'all';
+        renderTrainerRangeButtons();
+        renderTrainerScripts();
+      });
+      rangeBar.appendChild(allBtn);
+
+      for (let i = 0; i < chunks; i++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const val = String(i);
+        btn.className = trainerState.range === val
+          ? 'px-2.5 py-1 text-[11px] font-bold rounded-lg bg-blue-600 text-white whitespace-nowrap'
+          : 'px-2.5 py-1 text-[11px] font-bold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap';
+        btn.textContent = `${i * 10 + 1}〜${Math.min((i + 1) * 10, total)}`;
+        btn.addEventListener('click', () => {
+          stopAllTrainerAudio();
+          trainerState.range = val;
+          renderTrainerRangeButtons();
+          renderTrainerScripts();
+        });
+        rangeBar.appendChild(btn);
+      }
+    }
+
+    async function runThreeStepCycle(index, token) {
+      const list = getFilteredTrainerList();
+      const item = list[index];
+      if (!item || token !== trainerState.playToken) return;
+
+      trainerState.currentIndex = index;
+      statusBar.classList.remove('hidden');
+
+      updateCardPhaseUI(index, 'ja');
+      phaseBadge.textContent = '1. 日本語';
+      phaseBadge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-500 text-white shrink-0';
+      nowPlayingText.textContent = item.ja;
+      phaseProgressBar.className = 'bg-emerald-400 h-full w-full';
+
+      await speakTrainerPromise(item.ja, 'ja-JP', 1.05, token);
+      if (token !== trainerState.playToken) return;
+
+      const englishDurationMs = estimateEnglishDurationMs(item.en, trainerState.rate);
+      updateCardPhaseUI(index, 'pause');
+      phaseBadge.textContent = `2. 空白 (${(englishDurationMs / 1000).toFixed(1)}s)`;
+      phaseBadge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-amber-500 text-slate-900 shrink-0';
+
+      await waitPausePromise(englishDurationMs, token);
+      if (token !== trainerState.playToken) return;
+
+      updateCardPhaseUI(index, 'en');
+      phaseBadge.textContent = `3. 英語 (${trainerState.rate.toFixed(2)}x)`;
+      phaseBadge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-blue-500 text-white shrink-0';
+      nowPlayingText.textContent = item.en;
+      phaseProgressBar.className = 'bg-blue-400 h-full w-full';
+
+      await speakTrainerPromise(item.en, 'en-US', trainerState.rate, token);
+      if (token !== trainerState.playToken) return;
+
+      if (trainerState.isPlayingSequence) {
+        if (index + 1 < list.length) {
+          trainerState.pauseTimer = setTimeout(() => {
+            if (token === trainerState.playToken && trainerState.isPlayingSequence) runThreeStepCycle(index + 1, token);
+          }, 500);
+        } else {
+          stopAllTrainerAudio();
+        }
+      } else {
+        clearCardHighlights();
+        statusBar.classList.add('hidden');
+      }
+    }
+
+    function playSingleItem(index) {
+      unlockSpeechEngine();
+      trainerState.playToken++;
+      clearTrainerTimers();
+      trainerState.isPlayingSequence = false;
+      runThreeStepCycle(index, trainerState.playToken);
+    }
+
+    async function playEnglishOnly(index) {
+      const list = getFilteredTrainerList();
+      const item = list[index];
+      if (!item) return;
+
+      unlockSpeechEngine();
+      trainerState.playToken++;
+      const token = trainerState.playToken;
+      clearTrainerTimers();
+      trainerState.isPlayingSequence = false;
+      trainerState.currentIndex = index;
+
+      statusBar.classList.remove('hidden');
+      updateCardPhaseUI(index, 'en');
+      phaseBadge.textContent = `英語のみ (${trainerState.rate.toFixed(2)}x)`;
+      phaseBadge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-blue-600 text-white shrink-0';
+      nowPlayingText.textContent = item.en;
+      phaseProgressBar.className = 'bg-blue-400 h-full w-full';
+
+      await speakTrainerPromise(item.en, 'en-US', trainerState.rate, token);
+      if (token !== trainerState.playToken) return;
+
+      clearCardHighlights();
+      statusBar.classList.add('hidden');
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast-banner');
+      document.getElementById('toast-message').textContent = message;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (err) {
+        showToast('コピーに失敗しました');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function copyTrainerListAsTSV() {
+      const list = getFilteredTrainerList();
+      if (!list || list.length === 0) return;
+      const today = new Date().toISOString().slice(0, 10);
+      const header = ['日付', 'カテゴリー', '日本語', '英語'].join('\t');
+      const rows = list.map(item => [
+        today,
+        item.category.replace(/\t|\n/g, ' '),
+        item.ja.replace(/\t|\n/g, ' '),
+        item.en.replace(/\t|\n/g, ' ')
+      ].join('\t'));
+      copyTextToClipboard([header, ...rows].join('\n'), `表示中の${list.length}件をTSV形式でコピーしました！`);
+    }
+
+    function playSequence(startIndex = 0) {
+      unlockSpeechEngine();
+      trainerState.playToken++;
+      clearTrainerTimers();
+      trainerState.isPlayingSequence = true;
+      if ('speechSynthesis' in window) {
+        trainerState.resumeKeepAliveId = setInterval(() => {
+          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+        }, 5000);
+      }
+      runThreeStepCycle(startIndex, trainerState.playToken);
+    }
+
+    function renderTrainerScripts() {
+      const list = getFilteredTrainerList();
+      containerEl.innerHTML = '';
+
+      if (list.length === 0) {
+        containerEl.innerHTML = `<div class="text-center py-10 text-sm text-slate-500">フレーズがありません。「マイ教材」タブから追加してください。</div>`;
+        return;
+      }
+
+      list.forEach((item, index) => {
+        const estSec = (estimateEnglishDurationMs(item.en, trainerState.rate) / 1000).toFixed(1);
+        const card = document.createElement('div');
+        card.id = `card-${index}`;
+        card.className = 'script-card bg-white border-2 border-slate-100 rounded-2xl p-4 shadow-sm transition-all cursor-pointer hover:border-blue-200 active:scale-[0.99]';
+        card.addEventListener('click', () => playSingleItem(index));
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">${escapeHtml(item.category)}</span>
+              <span class="card-step-badge hidden"></span>
+            </div>
+            <button type="button" class="btn-en-only flex items-center gap-1 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-[11px] font-bold px-2.5 py-1 rounded-full shadow-2xs transition-all">
+              <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414zm-2.829 2.828a1 1 0 011.415 0A5.983 5.983 0 0115 10a5.984 5.984 0 01-1.757 4.243 1 1 0 01-1.415-1.415A3.984 3.984 0 0013 10a3.983 3.983 0 00-1.172-2.828 1 1 0 010-1.415z" clip-rule="evenodd"></path></svg>
+              <span>英語のみ</span>
+            </button>
+          </div>
+          <p class="text-sm sm:text-base font-bold text-slate-900 leading-snug">${escapeHtml(item.ja)}</p>
+          <div class="flex items-center gap-1.5 my-2 text-[11px] font-semibold text-amber-600">
+            <span class="inline-block w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            <span>カードタップで 3ステップ再生（空白 ${estSec}秒）</span>
+          </div>
+          <p class="en-text text-base sm:text-lg font-extrabold text-blue-700 leading-snug tracking-tight pt-1.5 border-t border-slate-100 ${trainerState.showEn ? '' : 'blur-sm select-none'}">${escapeHtml(item.en)}</p>
+        `;
+
+        card.querySelector('.btn-en-only').addEventListener('click', (e) => {
+          e.stopPropagation();
+          playEnglishOnly(index);
+        });
+
+        containerEl.appendChild(card);
+      });
+    }
+
+    speedSlider.addEventListener('input', (e) => { setPlaybackRate(e.target.value); renderTrainerScripts(); });
+    presetBtns.forEach(btn => btn.addEventListener('click', () => { setPlaybackRate(btn.dataset.rate); renderTrainerScripts(); }));
+    document.getElementById('btn-export-tsv').addEventListener('click', copyTrainerListAsTSV);
+    document.getElementById('btn-play-all').addEventListener('click', () => playSequence(0));
+    document.getElementById('btn-stop-all').addEventListener('click', stopAllTrainerAudio);
+    document.getElementById('btn-bar-stop').addEventListener('click', stopAllTrainerAudio);
+    document.getElementById('btn-repeat-current').addEventListener('click', () => { if (trainerState.currentIndex !== -1) playSingleItem(trainerState.currentIndex); });
+
+    const btnToggleEn = document.getElementById('btn-toggle-en');
+    btnToggleEn.addEventListener('click', () => {
+      trainerState.showEn = !trainerState.showEn;
+      btnToggleEn.textContent = `英文: ${trainerState.showEn ? 'ON' : 'OFF'}`;
+      document.querySelectorAll('.en-text').forEach(el => {
+        el.classList.toggle('blur-sm', !trainerState.showEn);
+        el.classList.toggle('select-none', !trainerState.showEn);
+      });
+    });
+
+    // =========================================================================
+    // 6. APP 3: リスニング＆シャドーイング ロジック
+    // =========================================================================
+    let listenState = {
+      range: 'all',
+      rate: 1.0,
+      gapMode: 'auto',
+      loop: true,
+      showJa: true,
+      isPlayingSequence: false,
+      currentIndex: -1,
+      playToken: 0,
+      pauseTimer: null,
+      progressAnimId: null,
+      resumeKeepAliveId: null
+    };
+
+    const listenContainerEl = document.getElementById('listening-container');
+    const listenSpeedSlider = document.getElementById('listen-speed-slider');
+    const listenSpeedDisplay = document.getElementById('listen-speed-display');
+    const listenPresetBtns = document.querySelectorAll('.listen-preset-btn');
+    const listenGapBtns = document.querySelectorAll('.listen-gap-btn');
+    const listenStatusBar = document.getElementById('listen-status-bar');
+    const listenPhaseBadge = document.getElementById('listen-phase-badge');
+    const listenNowText = document.getElementById('listen-now-text');
+    const listenProgressBar = document.getElementById('listen-progress-bar');
+
+    function getListeningList() {
+      if (listenState.range !== 'all') {
+        const idx = parseInt(listenState.range, 10);
+        return SENTENCES_DATA.slice(idx * 10, idx * 10 + 10);
+      }
+      return SENTENCES_DATA;
+    }
+
+    function renderListeningRangeButtons() {
+      const rangeBar = document.getElementById('listen-range-bar');
+      rangeBar.innerHTML = '';
+      const total = SENTENCES_DATA.length;
+      const chunks = Math.ceil(total / 10);
+
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button';
+      allBtn.className = listenState.range === 'all'
+        ? 'px-2.5 py-1 text-[11px] font-bold rounded-lg bg-indigo-600 text-white whitespace-nowrap'
+        : 'px-2.5 py-1 text-[11px] font-bold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap';
+      allBtn.textContent = `全${total}文`;
+      allBtn.addEventListener('click', () => {
+        stopAllListeningAudio();
+        listenState.range = 'all';
+        renderListeningRangeButtons();
+        renderListeningList();
+      });
+      rangeBar.appendChild(allBtn);
+
+      for (let i = 0; i < chunks; i++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const val = String(i);
+        btn.className = listenState.range === val
+          ? 'px-2.5 py-1 text-[11px] font-bold rounded-lg bg-indigo-600 text-white whitespace-nowrap'
+          : 'px-2.5 py-1 text-[11px] font-bold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap';
+        btn.textContent = `${i * 10 + 1}〜${Math.min((i + 1) * 10, total)}`;
+        btn.addEventListener('click', () => {
+          stopAllListeningAudio();
+          listenState.range = val;
+          renderListeningRangeButtons();
+          renderListeningList();
+        });
+        rangeBar.appendChild(btn);
+      }
+    }
+
+    function calculateShadowingGapMs(enText) {
+      if (listenState.gapMode !== 'auto') return parseInt(listenState.gapMode, 10);
+      const estSpeechMs = estimateEnglishDurationMs(enText, listenState.rate);
+      return Math.max(900, Math.round(estSpeechMs * 0.75));
+    }
+
+    function setListeningRate(newRate) {
+      const clamped = Math.min(2.0, Math.max(0.5, parseFloat(newRate)));
+      listenState.rate = clamped;
+      listenSpeedSlider.value = clamped;
+      listenSpeedDisplay.textContent = `${clamped.toFixed(2)}x`;
+      listenPresetBtns.forEach(btn => {
+        const btnRate = parseFloat(btn.dataset.lrate);
+        btn.className = Math.abs(btnRate - clamped) < 0.01
+          ? 'listen-preset-btn py-1 text-xs font-bold rounded-lg bg-indigo-600 border border-indigo-600 text-white transition-colors'
+          : 'listen-preset-btn py-1 text-xs font-bold rounded-lg bg-white border border-slate-200 text-slate-600 hover:border-indigo-400 transition-colors';
+      });
+    }
+
+    function clearListeningTimers() {
+      if (listenState.pauseTimer) { clearTimeout(listenState.pauseTimer); listenState.pauseTimer = null; }
+      if (listenState.progressAnimId) { cancelAnimationFrame(listenState.progressAnimId); listenState.progressAnimId = null; }
+      if (listenState.resumeKeepAliveId) { clearInterval(listenState.resumeKeepAliveId); listenState.resumeKeepAliveId = null; }
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      window._activeUtterance = null;
+    }
+
+    function stopAllListeningAudio() {
+      listenState.playToken++;
+      listenState.isPlayingSequence = false;
+      listenState.currentIndex = -1;
+      clearListeningTimers();
+      clearListeningHighlights();
+      listenStatusBar.classList.add('hidden');
+    }
+
+    function clearListeningHighlights() {
+      document.querySelectorAll('.listen-card').forEach(card => {
+        card.classList.remove('playing-card', 'pause-card');
+        const badge = card.querySelector('.listen-step-badge');
+        if (badge) badge.classList.add('hidden');
+      });
+    }
+
+    function updateListeningCardUI(index, phase) {
+      clearListeningHighlights();
+      const card = document.getElementById(`listen-card-${index}`);
+      if (!card) return;
+      const badge = card.querySelector('.listen-step-badge');
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      if (phase === 'speaking') {
+        card.classList.add('playing-card');
+        if (badge) { badge.textContent = '▶ 読み上げ中'; badge.className = 'listen-step-badge text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-indigo-600 text-white'; }
+      } else if (phase === 'gap') {
+        card.classList.add('pause-card');
+        if (badge) { badge.textContent = 'シャドーイング間隔'; badge.className = 'listen-step-badge text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-amber-500 text-white'; }
+      }
+    }
+
+    function speakListeningPromise(text, rate, token) {
+      return new Promise((resolve) => {
+        if (!('speechSynthesis' in window) || token !== listenState.playToken) { resolve(); return; }
+        window.speechSynthesis.cancel();
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+
+        const utterance = new SpeechSynthesisUtterance(text);
+        window._activeUtterance = utterance;
+        utterance.lang = 'en-US';
+        utterance.rate = rate;
+
+        const voices = window.speechSynthesis.getVoices();
+        const enVoice = voices.find(v => v.lang.includes('en-US') && (v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Natural'))) || voices.find(v => v.lang.includes('en'));
+        if (enVoice) utterance.voice = enVoice;
+
+        let resolved = false;
+        const done = () => { if (!resolved) { resolved = true; clearTimeout(safetyTimer); resolve(); } };
+        const fallbackMs = Math.max(1800, (text.length * 95) / rate + 1200);
+        const safetyTimer = setTimeout(done, fallbackMs);
+
+        utterance.onend = done;
+        utterance.onerror = done;
+
+        setTimeout(() => {
+          if (token !== listenState.playToken) { done(); return; }
+          window.speechSynthesis.speak(utterance);
+        }, 40);
+      });
+    }
+
+    function waitListeningGapPromise(durationMs, token) {
+      return new Promise((resolve) => {
+        if (token !== listenState.playToken) { resolve(); return; }
+        const startTime = performance.now();
+        function animateBar(now) {
+          if (token !== listenState.playToken) return;
+          const elapsed = now - startTime;
+          listenProgressBar.style.width = `${Math.min(100, (elapsed / durationMs) * 100)}%`;
+          listenNowText.textContent = `次の文まで ${Math.max(0, (durationMs - elapsed) / 1000).toFixed(1)}秒（シャドーイング）`;
+          if (elapsed < durationMs) listenState.progressAnimId = requestAnimationFrame(animateBar);
+        }
+        listenProgressBar.className = 'bg-amber-400 h-full w-0';
+        listenState.progressAnimId = requestAnimationFrame(animateBar);
+
+        listenState.pauseTimer = setTimeout(() => {
+          if (listenState.progressAnimId) { cancelAnimationFrame(listenState.progressAnimId); listenState.progressAnimId = null; }
+          listenProgressBar.style.width = '100%';
+          resolve();
+        }, durationMs);
+      });
+    }
+
+    async function runListeningStep(index, token) {
+      const list = getListeningList();
+      const item = list[index];
+      if (!item || token !== listenState.playToken) return;
+
+      listenState.currentIndex = index;
+      listenStatusBar.classList.remove('hidden');
+
+      updateListeningCardUI(index, 'speaking');
+      listenPhaseBadge.textContent = `${index + 1}/${list.length} (${listenState.rate.toFixed(2)}x)`;
+      listenPhaseBadge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-indigo-500 text-white shrink-0';
+      listenNowText.textContent = item.en;
+      listenProgressBar.className = 'bg-indigo-400 h-full w-full';
+
+      await speakListeningPromise(item.en, listenState.rate, token);
+      if (token !== listenState.playToken) return;
+
+      if (!listenState.isPlayingSequence) {
+        clearListeningHighlights();
+        listenStatusBar.classList.add('hidden');
+        return;
+      }
+
+      const gapMs = calculateShadowingGapMs(item.en);
+      updateListeningCardUI(index, 'gap');
+      listenPhaseBadge.textContent = `間隔 ${(gapMs / 1000).toFixed(1)}s`;
+      listenPhaseBadge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-amber-500 text-slate-900 shrink-0';
+
+      await waitListeningGapPromise(gapMs, token);
+      if (token !== listenState.playToken) return;
+
+      if (index + 1 < list.length) runListeningStep(index + 1, token);
+      else if (listenState.loop) runListeningStep(0, token);
+      else stopAllListeningAudio();
+    }
+
+    function playListeningFrom(startIndex, continuous = true) {
+      unlockSpeechEngine();
+      listenState.playToken++;
+      clearListeningTimers();
+      listenState.isPlayingSequence = continuous;
+      if ('speechSynthesis' in window && continuous) {
+        listenState.resumeKeepAliveId = setInterval(() => {
+          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+        }, 5000);
+      }
+      runListeningStep(startIndex, listenState.playToken);
+    }
+
+    function renderListeningList() {
+      const list = getListeningList();
+      listenContainerEl.innerHTML = '';
+
+      if (list.length === 0) {
+        listenContainerEl.innerHTML = `<div class="text-center py-10 text-sm text-slate-500">フレーズがありません。「マイ教材」タブから追加してください。</div>`;
+        return;
+      }
+
+      list.forEach((item, index) => {
+        const gapSec = (calculateShadowingGapMs(item.en) / 1000).toFixed(1);
+        const card = document.createElement('div');
+        card.id = `listen-card-${index}`;
+        card.className = 'listen-card bg-white border-2 border-slate-100 rounded-2xl p-4 shadow-2xs transition-all cursor-pointer hover:border-indigo-200 active:scale-[0.99]';
+        card.addEventListener('click', () => playListeningFrom(index, true));
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-1.5">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">${escapeHtml(item.category)}</span>
+              <span class="listen-step-badge hidden"></span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] font-semibold text-slate-400">間: ${gapSec}s</span>
+              <button type="button" class="btn-listen-single p-1.5 rounded-full bg-indigo-50 text-indigo-600 hover:bg-indigo-100 transition-colors">
+                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414zm-2.829 2.828a1 1 0 011.415 0A5.983 5.983 0 0115 10a5.984 5.984 0 01-1.757 4.243 1 1 0 01-1.415-1.415A3.984 3.984 0 0013 10a3.983 3.983 0 00-1.172-2.828 1 1 0 010-1.415z" clip-rule="evenodd"></path></svg>
+              </button>
+            </div>
+          </div>
+          <p class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug tracking-tight">${escapeHtml(item.en)}</p>
+          <p class="listen-ja-text text-xs text-slate-500 mt-1.5 leading-snug ${listenState.showJa ? '' : 'hidden'}">${escapeHtml(item.ja)}</p>
+        `;
+
+        card.querySelector('.btn-listen-single').addEventListener('click', (e) => {
+          e.stopPropagation();
+          playListeningFrom(index, false);
+        });
+
+        listenContainerEl.appendChild(card);
+      });
+    }
+
+    listenSpeedSlider.addEventListener('input', (e) => { setListeningRate(e.target.value); renderListeningList(); });
+    listenPresetBtns.forEach(btn => btn.addEventListener('click', () => { setListeningRate(btn.dataset.lrate); renderListeningList(); }));
+    listenGapBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        listenState.gapMode = btn.dataset.gap;
+        listenGapBtns.forEach(b => {
+          b.className = b.dataset.gap === listenState.gapMode
+            ? 'listen-gap-btn py-1 text-[11px] font-bold rounded-lg bg-indigo-600 text-white transition-colors'
+            : 'listen-gap-btn py-1 text-[11px] font-bold rounded-lg bg-white border border-slate-200 text-slate-600 hover:border-indigo-400 transition-colors';
+        });
+        renderListeningList();
+      });
+    });
+
+    document.getElementById('btn-listen-loop').addEventListener('click', () => {
+      listenState.loop = !listenState.loop;
+      document.getElementById('listen-loop-label').textContent = `ループ: ${listenState.loop ? 'ON' : 'OFF'}`;
+    });
+
+    document.getElementById('btn-listen-toggle-ja').addEventListener('click', () => {
+      listenState.showJa = !listenState.showJa;
+      document.getElementById('btn-listen-toggle-ja').textContent = `和訳: ${listenState.showJa ? 'ON' : 'OFF'}`;
+      document.querySelectorAll('.listen-ja-text').forEach(el => el.classList.toggle('hidden', !listenState.showJa));
+    });
+
+    document.getElementById('btn-listen-play-all').addEventListener('click', () => playListeningFrom(0, true));
+    document.getElementById('btn-listen-stop').addEventListener('click', stopAllListeningAudio);
+    document.getElementById('btn-listen-bar-stop').addEventListener('click', stopAllListeningAudio);
+
+    document.getElementById('btn-listen-prev').addEventListener('click', () => {
+      const list = getListeningList();
+      if (list.length === 0) return;
+      playListeningFrom(listenState.currentIndex > 0 ? listenState.currentIndex - 1 : list.length - 1, true);
+    });
+
+    document.getElementById('btn-listen-next').addEventListener('click', () => {
+      const list = getListeningList();
+      if (list.length === 0) return;
+      playListeningFrom((listenState.currentIndex + 1) % list.length, true);
+    });
+
+    // =========================================================================
+    // 7. APP 4: マイ教材カスタマイズ（インポート・クイック追加・バックアップ）
+    // =========================================================================
+    let currentImportMode = 'sentences';
+
+    const importTypeSentencesBtn = document.getElementById('import-type-sentences');
+    const importTypeVocabBtn = document.getElementById('import-type-vocab');
+    const importFormatGuide = document.getElementById('import-format-guide');
+    const importTextarea = document.getElementById('import-textarea');
+
+    importTypeSentencesBtn.addEventListener('click', () => {
+      currentImportMode = 'sentences';
+      importTypeSentencesBtn.className = 'flex-1 py-1.5 text-xs font-bold rounded-lg bg-white text-indigo-600 shadow-sm transition-all';
+      importTypeVocabBtn.className = 'flex-1 py-1.5 text-xs font-bold rounded-lg text-slate-500 hover:text-slate-700 transition-all';
+      importFormatGuide.innerHTML = `
+        <p class="font-bold text-indigo-800 mb-1">📋 貼り付け形式（タブ区切り / カンマ区切り対応）:</p>
+        <p><code>日本語 [Tab] 英語</code> または <code>カテゴリー [Tab] 日本語 [Tab] 英語</code></p>
+        <p class="text-slate-500 mt-1">※スプレッドシートの2列・3列をそのままコピペできます。</p>
+      `;
+    });
+
+    importTypeVocabBtn.addEventListener('click', () => {
+      currentImportMode = 'vocab';
+      importTypeVocabBtn.className = 'flex-1 py-1.5 text-xs font-bold rounded-lg bg-white text-blue-600 shadow-sm transition-all';
+      importTypeSentencesBtn.className = 'flex-1 py-1.5 text-xs font-bold rounded-lg text-slate-500 hover:text-slate-700 transition-all';
+      importFormatGuide.innerHTML = `
+        <p class="font-bold text-blue-800 mb-1">📋 貼り付け形式（タブ区切り対応）:</p>
+        <p><code>英単語 [Tab] 日本語訳 [Tab] 穴埋めフレーズ(____) [Tab] フレーズ訳 [Tab] 例文(任意) [Tab] 例文訳(任意)</code></p>
+        <p class="text-slate-500 mt-1">※最短「英単語 [Tab] 日本語訳」の2列だけでも取り込めます。</p>
+      `;
+    });
+
+    document.getElementById('btn-insert-sample-tsv').addEventListener('click', () => {
+      if (currentImportMode === 'sentences') {
+        importTextarea.value = [
+          "会議・確認\tちょっと確認してもいいですか？\tMind if I double-check this?",
+          "依頼\t今日中にメールを送ってもらえますか？\tCould you send me the email by the end of the day?",
+          "雑談\t週末はどう過ごしましたか？\tHow was your weekend?"
+        ].join('\n');
+      } else {
+        importTextarea.value = [
+          "postpone\t延期する\t(____) the meeting\t会議を延期する\tWe had to postpone the event due to rain.\t雨のためイベントを延期せざるを得なかった。",
+          "figure out\t解決する・理解する\t(____) the problem\t問題を解決する\tLet's figure out how to fix this bug together.\tこのバグをどう直すか一緒に考えよう。"
+        ].join('\n');
+      }
+    });
+
+    function parseAndImportText(replaceExisting) {
+      const raw = importTextarea.value.trim();
+      if (!raw) {
+        showToast('テキストを入力してください');
+        return;
+      }
+
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+      let importedCount = 0;
+
+      if (currentImportMode === 'sentences') {
+        const parsedSentences = [];
+        lines.forEach((line, idx) => {
+          const cols = line.includes('\t') ? line.split('\t') : line.split(',');
+          if (cols.length >= 3) {
+            parsedSentences.push({
+              category: cols[0].trim() || 'マイフレーズ',
+              ja: cols[1].trim(),
+              en: cols.slice(2).join(',').trim()
+            });
+          } else if (cols.length === 2) {
+            parsedSentences.push({
+              category: `マイ追加 ${idx + 1}`,
+              ja: cols[0].trim(),
+              en: cols[1].trim()
+            });
+          }
+        });
+
+        if (parsedSentences.length === 0) {
+          showToast('有効な2列以上のデータが見つかりませんでした');
+          return;
+        }
+
+        if (replaceExisting) {
+          SENTENCES_DATA = parsedSentences;
+        } else {
+          SENTENCES_DATA = [...SENTENCES_DATA, ...parsedSentences];
+        }
+        importedCount = parsedSentences.length;
+      } else {
+        const parsedVocab = [];
+        let maxId = VOCAB_DATA.reduce((max, item) => Math.max(max, item.id || 0), 1000);
+
+        lines.forEach((line) => {
+          const cols = line.includes('\t') ? line.split('\t') : line.split(',');
+          if (cols.length >= 2) {
+            maxId++;
+            const word = cols[0].trim();
+            const wordJa = cols[1].trim();
+            const phraseTemplate = (cols[2] && cols[2].trim()) ? cols[2].trim() : '(____)';
+            const phraseJa = (cols[3] && cols[3].trim()) ? cols[3].trim() : wordJa;
+            const exampleEn = (cols[4] && cols[4].trim()) ? cols[4].trim() : '';
+            const exampleJa = (cols[5] && cols[5].trim()) ? cols[5].trim() : '';
+
+            parsedVocab.push({
+              id: maxId,
+              word,
+              wordJa,
+              phraseTemplate,
+              phraseJa,
+              exampleEn,
+              exampleJa,
+              isCustom: true
+            });
+          }
+        });
+
+        if (parsedVocab.length === 0) {
+          showToast('有効な単語データが見つかりませんでした');
+          return;
+        }
+
+        if (replaceExisting) {
+          VOCAB_DATA = parsedVocab;
+        } else {
+          VOCAB_DATA = [...VOCAB_DATA, ...parsedVocab];
+        }
+        importedCount = parsedVocab.length;
+      }
+
+      saveUserDatasets();
+      importTextarea.value = '';
+      showToast(`${importedCount}件を${replaceExisting ? '入れ替え' : '追加'}保存しました！`);
+    }
+
+    document.getElementById('btn-import-append').addEventListener('click', () => parseAndImportText(false));
+    document.getElementById('btn-import-replace').addEventListener('click', async () => {
+      const ok = await showConfirmModal(
+        '教材データの入れ替え',
+        '現在のリストを貼り付けた新しいデータに置き換えますか？（いつでも初期サンプルに戻せます）',
+        '入れ替える',
+        false
+      );
+      if (ok) parseAndImportText(true);
+    });
+
+    document.getElementById('btn-quick-add-submit').addEventListener('click', () => {
+      const cat = document.getElementById('quick-add-cat').value.trim() || 'マイ追加';
+      const ja = document.getElementById('quick-add-ja').value.trim();
+      const en = document.getElementById('quick-add-en').value.trim();
+
+      if (!ja || !en) {
+        showToast('日本語訳と英語フレーズを入力してください');
+        return;
+      }
+
+      SENTENCES_DATA = [...SENTENCES_DATA, { category: cat, ja, en }];
+      saveUserDatasets();
+
+      document.getElementById('quick-add-ja').value = '';
+      document.getElementById('quick-add-en').value = '';
+      showToast('新しいフレーズを追加しました！');
+    });
+
+    document.getElementById('btn-backup-json').addEventListener('click', () => {
+      const backupObj = {
+        exportedAt: new Date().toISOString(),
+        vocab: VOCAB_DATA,
+        sentences: SENTENCES_DATA
+      };
+      copyTextToClipboard(JSON.stringify(backupObj, null, 2), '全データのJSONバックアップをコピーしました！');
+    });
+
+    document.getElementById('btn-restore-defaults').addEventListener('click', async () => {
+      const ok = await showConfirmModal(
+        '初期サンプルに戻す',
+        'カスタマイズした内容をリセットし、初期サンプル教材に戻しますか？',
+        '初期サンプルに戻す',
+        true
+      );
+      if (ok) {
+        localStorage.removeItem(STORAGE_KEY_CUSTOM_VOCAB);
+        localStorage.removeItem(STORAGE_KEY_CUSTOM_SENTENCES);
+        loadUserDatasets();
+        showToast('初期サンプルデータに復元しました');
+      }
+    });
+
+    // =========================================================================
+    // 8. 初期化処理
+    // =========================================================================
+    if ('speechSynthesis' in window) {
+      loadVoicesSafe();
+      window.speechSynthesis.onvoiceschanged = loadVoicesSafe;
+    }
+
+    function initPortal() {
+      loadUserDatasets();
+      loadQuizProgress();
+      renderQuizHome();
+      showQuizScreen('home');
+      renderTrainerRangeButtons();
+      renderTrainerScripts();
+      renderListeningRangeButtons();
+      renderListeningList();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initPortal);
+    } else {
+      initPortal();
+    }
+  </script>
+</body>
+</html>

@@ -745,26 +745,28 @@
       return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
     }
 
+    const BLANK_PATTERN = /\(\s*_{2,}\s*\)|_{2,}/;
+    const BLANK_PATTERN_GLOBAL = /\(\s*_{2,}\s*\)|_{2,}/g;
+
     function formatAnswerData(item) {
       const lowerWord = (item.word || '').toLowerCase();
       const trimmedTemplate = (item.phraseTemplate || '(____)').trim();
-      const startsWithBlank = trimmedTemplate.startsWith('(____)');
+      const startsWithBlank = /^\(?\s*_{2,}\s*\)?/.test(trimmedTemplate);
 
       let displayWord = lowerWord;
       if (startsWithBlank && lowerWord.length > 0) {
         displayWord = lowerWord.charAt(0).toUpperCase() + lowerWord.slice(1);
       }
 
-      const fullPhrase = trimmedTemplate.includes('(____)')
-        ? trimmedTemplate.replace('(____)', displayWord)
+      const hasBlank = BLANK_PATTERN.test(trimmedTemplate);
+      const fullPhrase = hasBlank
+        ? trimmedTemplate.replace(BLANK_PATTERN_GLOBAL, displayWord)
         : displayWord;
 
-      const highlightedPhraseHtml = trimmedTemplate.includes('(____)')
-        ? escapeHtml(trimmedTemplate).replace(
-            '(____)',
-            `<span class="inline-block bg-blue-100 text-blue-800 border-b-2 border-blue-600 px-2 py-0.5 rounded-md font-extrabold">${escapeHtml(displayWord)}</span>`
-          )
-        : `<span class="inline-block bg-blue-100 text-blue-800 border-b-2 border-blue-600 px-2 py-0.5 rounded-md font-extrabold">${escapeHtml(displayWord)}</span>`;
+      const highlightedBadge = `<span class="inline-block bg-blue-100 text-blue-800 border-b-2 border-blue-600 px-2 py-0.5 rounded-md font-extrabold">${escapeHtml(displayWord)}</span>`;
+      const highlightedPhraseHtml = hasBlank
+        ? escapeHtml(trimmedTemplate).replace(BLANK_PATTERN_GLOBAL, highlightedBadge)
+        : highlightedBadge;
 
       return { displayWord, fullPhrase, highlightedPhraseHtml };
     }
@@ -895,9 +897,10 @@
       document.getElementById('hint-word-ja').textContent = item.wordJa;
       document.getElementById('hint-phrase-ja').textContent = item.phraseJa || '';
 
-      const blankPhraseHtml = escapeHtml(item.phraseTemplate || '(____)').replace(
-        '(____)',
-        `<span class="inline-block border-b-2 border-blue-500 text-blue-600 px-2 font-mono font-bold">(____)</span>`
+      const rawTemplate = item.phraseTemplate || '(____)';
+      const blankPhraseHtml = escapeHtml(rawTemplate).replace(
+        BLANK_PATTERN_GLOBAL,
+        (match) => `<span class="inline-block border-b-2 border-blue-500 text-blue-600 px-2 font-mono font-bold">${match}</span>`
       );
       document.getElementById('quiz-phrase-display').innerHTML = blankPhraseHtml;
 
